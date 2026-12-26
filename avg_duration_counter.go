@@ -2,6 +2,7 @@ package dmetrics
 
 import (
 	"fmt"
+	"sync/atomic"
 	"time"
 
 	"github.com/paulbellamy/ratecounter"
@@ -11,7 +12,7 @@ type AvgDurationCounter struct {
 	counter        *ratecounter.AvgRateCounter
 	samplingWindow time.Duration
 	unit           time.Duration
-	total          int64
+	total          atomic.Int64
 	description    string
 }
 
@@ -38,7 +39,6 @@ func NewAvgDurationCounter(samplingWindow time.Duration, unit time.Duration, des
 		counter:        ratecounter.NewAvgRateCounter(samplingWindow),
 		samplingWindow: samplingWindow,
 		unit:           unit,
-		total:          0,
 		description:    description,
 	}
 }
@@ -53,7 +53,7 @@ func (c *AvgDurationCounter) AddElapsedTime(start time.Time) {
 
 func (c *AvgDurationCounter) AddDuration(dur time.Duration) {
 	c.counter.Incr(int64(dur))
-	c.total += int64(dur)
+	c.total.Add(int64(dur))
 }
 
 func (c *AvgDurationCounter) Average() time.Duration {
@@ -61,7 +61,7 @@ func (c *AvgDurationCounter) Average() time.Duration {
 }
 
 func (c *AvgDurationCounter) Total() time.Duration {
-	return time.Duration(c.total)
+	return time.Duration(c.total.Load())
 }
 
 func (c *AvgDurationCounter) AverageString() string {
