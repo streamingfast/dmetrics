@@ -3,6 +3,7 @@ package dmetrics
 import (
 	"fmt"
 	"strconv"
+	"sync/atomic"
 	"time"
 
 	"github.com/paulbellamy/ratecounter"
@@ -12,7 +13,7 @@ type AvgCounter struct {
 	counter        *ratecounter.AvgRateCounter
 	samplingWindow time.Duration
 	eventType      string
-	total          uint64
+	total          atomic.Uint64
 }
 
 // NewAvgCounter allows you to get the average of an event over the period of time.
@@ -34,7 +35,6 @@ func NewAvgCounter(samplingWindow time.Duration, eventType string) *AvgCounter {
 		counter:        ratecounter.NewAvgRateCounter(samplingWindow),
 		samplingWindow: samplingWindow,
 		eventType:      eventType,
-		total:          0,
 	}
 }
 
@@ -45,7 +45,7 @@ func (c *AvgCounter) IncBy(value int64) {
 	}
 
 	c.counter.Incr(value)
-	c.total += uint64(value)
+	c.total.Add(uint64(value))
 }
 
 func (c *AvgCounter) Average() float64 {
@@ -53,7 +53,7 @@ func (c *AvgCounter) Average() float64 {
 }
 
 func (c *AvgCounter) Total() uint64 {
-	return c.total
+	return c.total.Load()
 }
 
 func (c *AvgCounter) AverageString() string {

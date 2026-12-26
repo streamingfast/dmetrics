@@ -3,6 +3,7 @@ package dmetrics
 import (
 	"fmt"
 	"strconv"
+	"sync/atomic"
 	"time"
 
 	"github.com/paulbellamy/ratecounter"
@@ -12,7 +13,7 @@ type RateCounter struct {
 	counter  *ratecounter.RateCounter
 	interval time.Duration
 	unit     string
-	total    uint64
+	total    atomic.Uint64
 }
 
 // NewRateCounter allows you to know  how many times an event happen over a fixed period of time
@@ -38,7 +39,6 @@ func NewRateCounter(interval time.Duration, unit string) *RateCounter {
 		counter:  ratecounter.NewRateCounter(interval),
 		interval: interval,
 		unit:     unit,
-		total:    0,
 	}
 }
 
@@ -53,7 +53,7 @@ func NewPerMinuteLocalRateCounter(unit string) *RateCounter {
 // Incr add 1 event into the RateCounter
 func (c *RateCounter) Inc() {
 	c.counter.Incr(1)
-	c.total++
+	c.total.Add(1)
 }
 
 // IncrBy adds multiple events inot the RateCounter
@@ -63,11 +63,11 @@ func (c *RateCounter) IncBy(value int64) {
 	}
 
 	c.counter.Incr(value)
-	c.total += uint64(value)
+	c.total.Add(uint64(value))
 }
 
 func (c *RateCounter) Total() uint64 {
-	return c.total
+	return c.total.Load()
 }
 
 func (c *RateCounter) Rate() int64 {
