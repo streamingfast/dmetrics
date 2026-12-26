@@ -82,5 +82,5 @@ func (c *RateCounter) RateString() string {
 //var elapsedPerElementUnitPrefixRegex = regexp.MustCompile("^(h|min|s|ms)/")
 
 func (c *RateCounter) String() string {
-	return fmt.Sprintf("%s %s/%s (%d total)", c.RateString(), c.unit, timeUnitToString(c.interval), c.total)
+	return fmt.Sprintf("%s %s/%s (%d total)", c.RateString(), c.unit, timeUnitToString(c.interval), c.Total())
 }
